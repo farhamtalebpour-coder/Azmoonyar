@@ -7,7 +7,7 @@
   :root{font-family:Vazirmatn,Tahoma,sans-serif;color:#172033;background:#f4f6fb}*{box-sizing:border-box}body{margin:0}
   .top{height:64px;background:#fff;border-bottom:1px solid #e8ebf2;display:flex;align-items:center;justify-content:space-between;padding:0 max(calc((100% - 1080px)/2),20px);color:#697386}
   .brand{font-weight:800;font-size:20px;color:#3046a5;text-decoration:none}
-  .wrap{max-width:1080px;margin:36px auto;padding:0 18px}.narrow{max-width:560px}
+  .wrap{max-width:1080px;margin:36px auto;padding:0 18px}.narrow{max-width:620px}
   .eyebrow{color:#5368c5;font-weight:700;margin-bottom:8px}
   .muted{color:#778096;line-height:1.9}
   .card{background:#fff;border:1px solid #e8ebf2;border-radius:18px;padding:24px;margin:16px 0;box-shadow:0 8px 24px #17203308}
@@ -16,8 +16,9 @@
   .btn{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
   .primary{background:#4056bd;color:white}.secondary{background:#edf0ff;color:#3449a7}.danger{background:#b83d4b;color:#fff}.full{width:100%}
   .message{color:#a23c47;min-height:24px;font-size:14px}.hidden{display:none!important}
-  .testbar{display:flex;justify-content:space-between;align-items:center;margin:14px 0}
+  .testbar{display:flex;justify-content:space-between;align-items:center;margin:14px 0;gap:10px;flex-wrap:wrap}
   .timer{background:#fff1e9;color:#a94c1c;padding:8px 14px;border-radius:9px;direction:ltr}
+  .secbadge{background:#eef2ff;color:#3449a7;padding:8px 12px;border-radius:9px;font-weight:700}
   .option{display:flex;gap:10px;align-items:center;border:1px solid #e6e9f1;border-radius:12px;padding:12px;margin:10px 0;font-weight:400}
   .option input{width:auto;margin:0}
   .row{display:flex;gap:10px;margin:12px 0}.between{justify-content:space-between}.row .btn{flex:1}
@@ -33,23 +34,34 @@
     <label>نام و نام خانوادگی<input id="studentName" maxlength="80" placeholder="نام دانش‌آموز"></label>
     <button id="startBtn" class="btn primary">شروع آزمون</button><p id="introMsg" class="message"></p>
   </section>
+
   <section id="test" class="hidden">
-    <div class="testbar"><span id="progress"></span><strong id="timer" class="timer"></strong></div>
+    <div class="testbar">
+      <span id="progress"></span>
+      <span id="secbadge" class="secbadge"></span>
+      <strong id="timer" class="timer"></strong>
+    </div>
     <div id="questionCard" class="card"></div>
     <div class="row between"><button id="prev" class="btn secondary">قبلی</button><button id="next" class="btn primary">بعدی</button></div>
-    <button id="submit" class="btn danger full">پایان و ثبت آزمون</button>
+    <button id="finishSecBtn" class="btn danger full">پایان این درس و رفتن به بخش بعد</button>
   </section>
-  <section id="done" class="card hidden"><h1>آزمون ثبت شد</h1><p id="doneText"></p><p class="muted">نتیجه کامل و پاسخ‌نامه در پنل مشاور قابل مشاهده است.</p></section>
+
+  <section id="done" class="card hidden"><h1>آزمون ثبت شد</h1><p id="doneText"></p><p class="muted">نتیجه کامل در پنل مشاور قابل مشاهده است.</p></section>
 </main>
 <script>
 const SUPABASE_URL = "https://ugiqqqlzxugogqppjtbn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_fcrmun5EoDCwbb-c6tIQFg_904wN2r_";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
 function showMessage(id, text) { const el=document.getElementById(id); if(el) el.textContent=text; }
 function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function norm(s){ return String(s||'').trim().toLowerCase(); }
 
 const token=new URLSearchParams(location.search).get('token');
-let exam=null, attemptId=null, answers={}, current=0, timerHandle=null, remaining=0, submitted=false;
+let exam=null, attemptId=null, answers={};
+let activeSections=[], sectionIndex=0, sectionQuestions=[], current=0;
+let sectionEndAt=0, timerHandle=null, sectionLocked=false, submitted=false;
+
 const intro=document.getElementById('intro'), test=document.getElementById('test'), done=document.getElementById('done');
 
 async function start(){
@@ -58,28 +70,103 @@ async function start(){
   if(!token){showMessage('introMsg','لینک آزمون معتبر نیست.');return;}
   const {data,error}=await db.rpc('start_exam',{p_token:token,p_student_name:name});
   if(error){showMessage('introMsg',error.message);return;}
-  exam=data; attemptId=data.attempt_id; remaining=data.duration_minutes*60;
-  intro.classList.add('hidden');test.classList.remove('hidden');render();runTimer();
+  exam=data; attemptId=data.attempt_id;
+
+  const allQuestions = exam.questions || [];
+  activeSections = (exam.sections || []).map(sec=>{
+    const qs = allQuestions.filter(q=>norm(q.subject)===norm(sec.subject));
+    return { ...sec, questions: qs };
+  }).filter(sec=>sec.questions.length>0);
+
+  if(activeSections.length===0){ showMessage('introMsg','سؤالی برای این آزمون یافت نشد.'); return; }
+
+  intro.classList.add('hidden');
+  test.classList.remove('hidden');
+  enterSection(0);
 }
+
+function enterSection(idx){
+  sectionLocked=false;
+  sectionIndex=idx;
+  current=0;
+  const sec=activeSections[idx];
+  sectionQuestions=sec.questions;
+  sectionEndAt = Date.now() + Number(sec.duration_minutes)*60*1000;
+  startTimer();
+  render();
+}
+
+function startTimer(){
+  if(timerHandle) clearTimeout(timerHandle);
+  const tick=()=>{
+    if(sectionLocked||submitted) return;
+    const left=Math.max(0, Math.round((sectionEndAt - Date.now())/1000));
+    const m=Math.floor(left/60), s=left%60;
+    document.getElementById('timer').textContent=`${m}:${String(s).padStart(2,'0')}`;
+    if(left<=0){ endSection(true); return; }
+    timerHandle=setTimeout(tick,500);
+  };
+  tick();
+}
+
 function render(){
-  const q=exam.questions[current]; document.getElementById('progress').textContent=`سؤال ${current+1} از ${exam.questions.length}`;
+  const sec=activeSections[sectionIndex];
+  const q=sectionQuestions[current];
+  document.getElementById('secbadge').textContent=`درس ${sectionIndex+1} از ${activeSections.length}: ${sec.subject}`;
+  document.getElementById('progress').textContent=`سؤال ${current+1} از ${sectionQuestions.length}`;
   document.getElementById('questionCard').innerHTML=`<h2>${escapeHtml(q.question_text)}</h2><div class="options">${q.options.map((o,i)=>`<label class="option"><input type="radio" name="answer" value="${i+1}" ${answers[q.id]===i+1?'checked':''}><span>${escapeHtml(o)}</span></label>`).join('')}</div>`;
   document.querySelectorAll('input[name="answer"]').forEach(el=>el.onchange=()=>{answers[q.id]=Number(el.value);});
   document.getElementById('prev').disabled=current===0;
-  document.getElementById('next').textContent=current===exam.questions.length-1?'بازبینی پاسخ‌ها':'بعدی';
+  document.getElementById('next').disabled=current===sectionQuestions.length-1;
+  const isLast=sectionIndex===activeSections.length-1;
+  document.getElementById('finishSecBtn').textContent=isLast ? 'پایان آزمون و ثبت نهایی' : `پایان درس ${sec.subject} و ورود به درس بعد`;
 }
-function runTimer(){timerHandle=setInterval(()=>{remaining--;const m=Math.floor(remaining/60),s=remaining%60;document.getElementById('timer').textContent=`${m}:${String(s).padStart(2,'0')}`;if(remaining<=0)finish();},1000);}
-document.getElementById('startBtn').onclick=start;
-document.getElementById('prev').onclick=()=>{if(current>0){current--;render();}};
-document.getElementById('next').onclick=()=>{if(current<exam.questions.length-1){current++;render();}else{showMessage('progress','به پایان آزمون رسیدی؛ می‌توانی پاسخ‌ها را بازبینی یا ثبت کنی.');}};
+
+function endSection(auto){
+  if(sectionLocked||submitted) return;
+  sectionLocked=true;
+  if(timerHandle){ clearTimeout(timerHandle); timerHandle=null; }
+  const sec=activeSections[sectionIndex];
+
+  if(auto){
+    alert(`زمان درس ${sec.subject} تمام شد و بسته شد.`);
+  }
+
+  if(sectionIndex < activeSections.length-1){
+    enterSection(sectionIndex+1);
+  } else {
+    finish();
+  }
+}
+
 async function finish(){
-  if(submitted||!attemptId)return; submitted=true;clearInterval(timerHandle);
-  const payload=exam.questions.map(q=>({question_id:q.id,selected_option:answers[q.id]??null}));
+  if(submitted||!attemptId) return;
+  submitted=true;
+  if(timerHandle) clearTimeout(timerHandle);
+
+  const payload=(exam.questions||[]).map(q=>({
+    question_id: q.id,
+    selected_option: answers[q.id] ?? null
+  }));
+
   const {data,error}=await db.rpc('submit_exam',{p_attempt_id:attemptId,p_answers:payload});
-  test.classList.add('hidden');done.classList.remove('hidden');
-  document.getElementById('doneText').textContent=error?'ثبت پاسخ‌ها با خطا روبه‌رو شد: '+error.message:`آزمون با موفقیت ثبت شد. امتیاز شما: ${data.score_percent} درصد.`;
+  test.classList.add('hidden');
+  done.classList.remove('hidden');
+  document.getElementById('doneText').textContent=error
+    ? 'ثبت پاسخ‌ها با خطا روبه‌رو شد: '+error.message
+    : `آزمون با موفقیت ثبت شد. امتیاز شما: ${data.score_percent} درصد.`;
 }
-document.getElementById('submit').onclick=()=>{if(confirm('آزمون ثبت و تمام شود؟'))finish();};
+
+document.getElementById('startBtn').onclick=start;
+document.getElementById('prev').onclick=()=>{ if(current>0){ current--; render(); } };
+document.getElementById('next').onclick=()=>{ if(current<sectionQuestions.length-1){ current++; render(); } };
+document.getElementById('finishSecBtn').onclick=()=>{
+  const sec=activeSections[sectionIndex];
+  const isLast=sectionIndex===activeSections.length-1;
+  const txt=isLast ? 'آزمون ثبت نهایی و تمام شود؟' : `درس ${sec.subject} بسته شود و به درس بعد برویم؟ (دیگر به این درس برنمی‌گردی)`;
+  if(confirm(txt)) endSection(false);
+};
+
 if(!token) showMessage('introMsg','لینک آزمون معتبر نیست یا ناقص است.');
 </script>
 </body></html>
