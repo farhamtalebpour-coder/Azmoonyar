@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>آزمون‌یار | ورود مشاور</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+    :root{font-family:Vazirmatn,Tahoma,sans-serif;color:#172033;background:#f4f6fb}*{box-sizing:border-box}body{margin:0}
+    .top{height:64px;background:#fff;border-bottom:1px solid #e8ebf2;display:flex;align-items:center;justify-content:space-between;padding:0 max(calc((100% - 1080px)/2),20px);color:#697386}
+    .brand{font-weight:800;font-size:20px;color:#3046a5;text-decoration:none}
+    .wrap{max-width:1080px;margin:36px auto;padding:0 18px}.narrow{max-width:560px}
+    .hero{margin:24px 0}.eyebrow{color:#5368c5;font-weight:700;margin-bottom:8px}
+    .hero h1{font-size:clamp(25px,5vw,36px);margin:0 0 8px}.muted{color:#778096;line-height:1.9}
+    .card{background:#fff;border:1px solid #e8ebf2;border-radius:18px;padding:24px;margin:16px 0;box-shadow:0 8px 24px #17203308}
+    label{display:block;font-weight:600;margin:14px 0}
+    input,select,textarea{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px solid #dce1ec;border-radius:10px;font:inherit;background:#fff;color:#172033}
+    .btn{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+    .primary{background:#4056bd;color:white}.message{color:#a23c47;min-height:24px;font-size:14px}
+    .tiny{font-size:12px}
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="top"><div class="brand">آزمون‌یار</div><span>سامانه آزمون آنلاین</span></header>
+<main class="wrap narrow">
+  <section class="hero"><p class="eyebrow">پنل مشاور</p><h1>آزمون بساز، نتیجه را دنبال کن.</h1><p class="muted">برای ورود به پنل، حساب مشاور خودت را وارد کن.</p></section>
+  <section class="card">
+    <label>ایمیل<input id="email" type="email" placeholder="name@example.com" autocomplete="username"></label>
+    <label>رمز عبور<input id="password" type="password" placeholder="رمز عبور" autocomplete="current-password"></label>
+    <button id="loginBtn" class="btn primary">ورود به پنل</button>
+    <p id="msg" class="message"></p>
+  </section>
+  <p class="tiny muted">برای ساخت حساب مشاور، ابتدا در Supabase از بخش Authentication یک کاربر ایجاد کن.</p>
+</main>
+<script>
+const SUPABASE_URL = "https://ugiqqqlzxugogqppjtbn.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_fcrmun5EoDCwbb-c6tIQFg_904wN2r_";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+document.getElementById('loginBtn').onclick = async () => {
+  const msg = document.getElementById('msg'); msg.textContent = 'در حال ورود...';
+  try {
+    const {error} = await db.auth.signInWithPassword({
+      email: document.getElementById('email').value.trim(),
+      password: document.getElementById('password').value
+    });
+    if(error) throw error;
+    location.href = 'advisor.html';
+  } catch(e) { msg.textContent = e.message || 'ورود انجام نشد.'; }
+};
+</script>
+</body></html>
