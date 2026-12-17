@@ -15,7 +15,7 @@
   .card h2{margin-top:0}
   label{display:block;font-weight:600;margin:14px 0}
   input,select,textarea{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px solid #dce1ec;border-radius:10px;font:inherit;background:#fff;color:#172033}
-  textarea{min-height:80px}
+  textarea{min-height:180px;direction:ltr;font-family:monospace;font-size:13px}
   .btn{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
   .primary{background:#4056bd;color:white}.secondary{background:#edf0ff;color:#3449a7}
   .ghost{background:transparent;color:#536078}.small{padding:8px 14px}
@@ -26,6 +26,8 @@
   .linkbox input{direction:ltr}
   .notice{background:#f2f7ff;border-right:4px solid #6378d5;padding:12px;border-radius:8px;line-height:1.9;color:#526080}
   .results{margin-top:14px}.result{border-bottom:1px solid #edf0f5;padding:12px 0;line-height:2}
+  .secrow{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;align-items:end;margin:8px 0}
+  .secrow label{margin:4px 0}
   @media(max-width:650px){.two{grid-template-columns:1fr}.wrap{margin:20px auto}.card{padding:18px}.top{padding:0 18px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -33,58 +35,52 @@
 <body>
 <header class="top"><a class="brand" href="advisor.html">آزمون‌یار</a><button id="logout" class="btn ghost small">خروج</button></header>
 <main class="wrap">
-  <section class="hero"><p class="eyebrow">داشبورد مشاور</p><h1>ساخت آزمون جدید</h1><p class="muted">از بانک سؤال، آزمون اختصاصی بساز و لینک آن را برای دانش‌آموز بفرست.</p></section>
+  <section class="hero"><p class="eyebrow">داشبورد مشاور</p><h1>آزمون جامع و بانک سؤال</h1><p class="muted">آزمون ۴ درسی ترتیبی بساز، یا ۱۶۰ سؤال را یک‌جا وارد کن.</p></section>
 
-  <section class="grid two">
-    <div class="card">
-      <h2>مشخصات آزمون</h2>
-      <label>عنوان آزمون<input id="title" value="آزمون تمرینی"></label>
-      <label>درس
-        <select id="subject">
-          <option value="ریاضی">ریاضی</option>
-          <option value="شیمی">شیمی</option>
-          <option value="زیست">زیست</option>
-          <option value="فیزیک">فیزیک</option>
-        </select>
-      </label>
-      <label>مبحث <input id="topic" placeholder="خالی = همه مباحث"></label>
-      <label>سطح دشواری<select id="difficulty"><option value="">همه سطح‌ها</option><option value="easy">آسان</option><option value="medium">متوسط</option><option value="hard">دشوار</option></select></label>
-      <div class="grid two">
-        <label>تعداد سؤال<input id="count" type="number" min="1" max="100" value="3"></label>
-        <label>زمان (دقیقه)<input id="duration" type="number" min="1" max="240" value="10"></label>
-      </div>
-      <label>ضریب نمره منفی<select id="negative"><option value="0.333333">یک‌سوم</option><option value="0">بدون نمره منفی</option><option value="0.25">یک‌چهارم</option></select></label>
-      <button id="createBtn" class="btn primary">ساخت آزمون و دریافت لینک</button><p id="createMsg" class="message"></p>
-      <div id="linkBox" class="linkbox hidden"><strong>لینک اختصاصی آزمون</strong><input id="examLink" readonly><button id="copyLink" class="btn secondary">کپی لینک</button></div>
-    </div>
+  <section class="card">
+    <h2>۱) ساخت آزمون جامع (ترتیبی با زمان جدا برای هر درس)</h2>
+    <label>عنوان آزمون<input id="title" value="آزمون جامع ۴ درس"></label>
+    <label>ضریب نمره منفی
+      <select id="negative">
+        <option value="0.333333">یک‌سوم</option>
+        <option value="0">بدون نمره منفی</option>
+        <option value="0.25">یک‌چهارم</option>
+      </select>
+    </label>
 
-    <div class="card">
-      <h2>افزودن سؤال جدید</h2>
-      <label>درس
-        <select id="qSubject">
-          <option value="ریاضی">ریاضی</option>
-          <option value="شیمی">شیمی</option>
-          <option value="زیست">زیست</option>
-          <option value="فیزیک">فیزیک</option>
-        </select>
-      </label>
-      <label>مبحث<input id="qTopic" placeholder="مثلاً جمع"></label>
-      <label>سطح<select id="qDiff"><option value="easy">آسان</option><option value="medium">متوسط</option><option value="hard">دشوار</option></select></label>
-      <label>متن سؤال<textarea id="qText" placeholder="متن سؤال را بنویس"></textarea></label>
-      <div class="grid two">
-        <label>گزینه ۱<input id="opt1"></label>
-        <label>گزینه ۲<input id="opt2"></label>
-        <label>گزینه ۳<input id="opt3"></label>
-        <label>گزینه ۴<input id="opt4"></label>
-      </div>
-      <label>شماره گزینه صحیح<select id="correctOpt"><option value="1">۱</option><option value="2">۲</option><option value="3">۳</option><option value="4">۴</option></select></label>
-      <button id="addQBtn" class="btn secondary">ذخیره سؤال در بانک</button>
-      <p id="qMsg" class="message"></p>
+    <p class="muted">برای هر درس تعداد سؤال و زمان (دقیقه) را مشخص کن. اگر درس (درسی) را نمی‌خواهی، تعدادش را ۰ بگذار.</p>
+
+    <div class="secrow"><strong>درس</strong><strong>تعداد سؤال</strong><strong>زمان (دقیقه)</strong></div>
+    <div class="secrow"><span>زیست</span><input id="cnt_زیست" type="number" min="0" max="100" value="40"><input id="dur_زیست" type="number" min="1" max="240" value="20"></div>
+    <div class="secrow"><span>شیمی</span><input id="cnt_شیمی" type="number" min="0" max="100" value="40"><input id="dur_شیمی" type="number" min="1" max="240" value="20"></div>
+    <div class="secrow"><span>فیزیک</span><input id="cnt_فیزیک" type="number" min="0" max="100" value="40"><input id="dur_فیزیک" type="number" min="1" max="240" value="20"></div>
+    <div class="secrow"><span>ریاضی</span><input id="cnt_ریاضی" type="number" min="0" max="100" value="40"><input id="dur_ریاضی" type="number" min="1" max="240" value="20"></div>
+
+    <button id="createBtn" class="btn primary">ساخت آزمون جامع و دریافت لینک</button>
+    <p id="createMsg" class="message"></p>
+    <div id="linkBox" class="linkbox hidden">
+      <strong>لینک اختصاصی آزمون</strong>
+      <input id="examLink" readonly>
+      <button id="copyLink" class="btn secondary">کپی لینک</button>
     </div>
   </section>
 
   <section class="card">
-    <h2>نتایج آزمون‌ها</h2>
+    <h2>۲) ورود گروهی سؤال (برای ۱۶۰ سؤال)</h2>
+    <div class="notice">
+      هر سؤال را در یک خط وارد کن و اجزای هر خط را با علامت <code>|</code> (یا Tab از اکسل) جدا کن:<br>
+      <code>درس | مبحث | سطح | متن سؤال | گزینه۱ | گزینه۲ | گزینه۳ | گزینه۴ | شماره جواب صحیح (۱ تا ۴)</code><br>
+      درس‌ها: زیست، شیمی، فیزیک، ریاضی | سطح: easy / medium / hard (یا خالی)
+    </div>
+    <label>سؤال‌ها را اینجا Paste کن
+      <textarea id="bulkText" placeholder="زیست|فصل۱|medium|متن سؤال تستی|گزینه ۱|گزینه ۲|گزینه ۳|گزینه ۴|2"></textarea>
+    </label>
+    <button id="bulkBtn" class="btn secondary">پارس و ذخیره همه سؤال‌ها</button>
+    <p id="bulkMsg" class="message"></p>
+  </section>
+
+  <section class="card">
+    <h2>۳) نتایج آزمون‌ها</h2>
     <button id="refresh" class="btn secondary">به‌روزرسانی نتایج</button>
     <div id="results" class="results muted">هنوز نتیجه‌ای بارگذاری نشده است.</div>
   </section>
@@ -97,6 +93,22 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 function showMessage(id, text) { const el=document.getElementById(id); if(el) el.textContent=text; }
 function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toEnDigits(str){ return String(str).replace(/[۰-۹]/g, d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }
+function normalizeSubject(s){
+  s = String(s||'').trim();
+  if(/زیست/.test(s)) return 'زیست';
+  if(/شیمی/.test(s)) return 'شیمی';
+  if(/فیزیک/.test(s)) return 'فیزیک';
+  if(/ریاضی/.test(s)) return 'ریاضی';
+  return s;
+}
+function normalizeDifficulty(s){
+  s = String(s||'').trim().toLowerCase();
+  if(!s) return 'medium';
+  if(['easy','آسان'].includes(s)) return 'easy';
+  if(['hard','سخت','دشوار'].includes(s)) return 'hard';
+  return 'medium';
+}
 
 async function requireAdvisor() {
   const {data:{user},error}=await db.auth.getUser();
@@ -106,52 +118,80 @@ async function requireAdvisor() {
 
 document.getElementById('logout').onclick=async()=>{ await db.auth.signOut(); location.href='index.html'; };
 
-document.getElementById('addQBtn').onclick=async()=>{
-  const user=await requireAdvisor(); if(!user) return;
-  const subject=document.getElementById('qSubject').value;
-  const text=document.getElementById('qText').value.trim();
-  const options=[1,2,3,4].map(i=>document.getElementById('opt'+i).value.trim());
-  if(!text || options.some(o=>!o)){ showMessage('qMsg','متن سؤال و هر ۴ گزینه را کامل کن.'); return; }
-  showMessage('qMsg','در حال ذخیره...');
-  const {error}=await db.from('questions').insert({
-    owner_id: user.id,
-    subject: subject,
-    topic: document.getElementById('qTopic').value.trim() || null,
-    difficulty: document.getElementById('qDiff').value,
-    question_text: text,
-    options: options,
-    correct_option: Number(document.getElementById('correctOpt').value)
-  });
-  if(error){ showMessage('qMsg', error.message); return; }
-  showMessage('qMsg','سؤال با موفقیت ذخیره شد ✅');
-  ['qText','opt1','opt2','opt3','opt4'].forEach(id=>document.getElementById(id).value='');
-};
-
 document.getElementById('createBtn').onclick=async()=>{
   const user=await requireAdvisor(); if(!user) return;
   const msg=document.getElementById('createMsg'); msg.textContent='در حال ساخت آزمون...';
-  const subject=document.getElementById('subject').value;
-  const payload={
-    p_title:document.getElementById('title').value.trim() || 'آزمون',
-    p_subject:subject,
-    p_topic:document.getElementById('topic').value.trim() || null,
-    p_difficulty:document.getElementById('difficulty').value || null,
-    p_count:Number(document.getElementById('count').value),
-    p_duration:Number(document.getElementById('duration').value),
-    p_negative_marking:Number(document.getElementById('negative').value)
-  };
-  const {data,error}=await db.rpc('create_exam',payload);
-  if(error){msg.textContent=error.message;return;}
+
+  const subjects=['زیست','شیمی','فیزیک','ریاضی'];
+  const sections=subjects.map(s=>({
+    subject: s,
+    question_count: Number(document.getElementById('cnt_'+s).value) || 0,
+    duration_minutes: Number(document.getElementById('dur_'+s).value) || 0
+  })).filter(x=>x.question_count>0);
+
+  if(sections.length===0){ msg.textContent='حداقل برای یک درس تعداد سؤال بیشتر از ۰ وارد کن.'; return; }
+
+  const {data,error}=await db.rpc('create_comprehensive_exam',{
+    p_title: document.getElementById('title').value.trim() || 'آزمون جامع',
+    p_sections: sections,
+    p_negative_marking: Number(document.getElementById('negative').value)
+  });
+  if(error){ msg.textContent=error.message; return; }
+
   const link=`${location.origin}${location.pathname.replace(/advisor\.html$/,'')}exam.html?token=${data.access_token}`;
   document.getElementById('examLink').value=link;
   document.getElementById('linkBox').classList.remove('hidden');
-  msg.textContent=`آزمون با ${data.question_count} سؤال ساخته شد.`;
+  msg.textContent=`آزمون جامع با ${data.question_count} سؤال ساخته شد.`;
 };
 
 document.getElementById('copyLink').onclick=async()=>{
   const input=document.getElementById('examLink');
   try{await navigator.clipboard.writeText(input.value);showMessage('createMsg','لینک کپی شد.');}
   catch(e){input.select();document.execCommand('copy');showMessage('createMsg','لینک کپی شد.');}
+};
+
+document.getElementById('bulkBtn').onclick=async()=>{
+  const user=await requireAdvisor(); if(!user) return;
+  const msg=document.getElementById('bulkMsg'); msg.textContent='در حال پردازش...';
+  const raw=document.getElementById('bulkText').value;
+  const lines=raw.split(/\r?\n/).map(l=>l.trim()).filter(l=>l && !l.startsWith('#'));
+
+  if(lines.length===0){ msg.textContent='متنی وارد نشده است.'; return; }
+
+  const rows=[]; const errors=[];
+  lines.forEach((line, idx)=>{
+    const sep = line.includes('\t') ? '\t' : '|';
+    const parts = line.split(sep).map(p=>p.trim());
+    if(parts.length < 9){ errors.push(`خط ${idx+1}: تعداد اجزا کمتر از ۹ است`); return; }
+    const subject = normalizeSubject(parts[0]);
+    const topic = parts[1] || null;
+    const difficulty = normalizeDifficulty(parts[2]);
+    const question_text = parts[3];
+    const options = [parts[4], parts[5], parts[6], parts[7]];
+    const correct = Number(toEnDigits(parts[8]));
+    if(!subject || !question_text || options.some(o=>!o) || !(correct>=1 && correct<=4)){
+      errors.push(`خط ${idx+1}: داده نامعتبر است`);
+      return;
+    }
+    rows.push({
+      owner_id: user.id,
+      subject, topic, difficulty, question_text,
+      options, correct_option: correct
+    });
+  });
+
+  if(rows.length===0){ msg.textContent='هیچ خط معتبری پیدا نشد. ' + (errors[0]||''); return; }
+
+  let inserted=0;
+  for(let i=0;i<rows.length;i+=50){
+    const batch=rows.slice(i,i+50);
+    const {error}=await db.from('questions').insert(batch);
+    if(error){ msg.textContent=`خطا در ذخیره دسته ${Math.floor(i/50)+1}: ${error.message}`; return; }
+    inserted += batch.length;
+  }
+
+  msg.textContent=`${inserted} سؤال با موفقیت ذخیره شد ✅` + (errors.length ? ` | ${errors.length} خط نامعتبر نادیده گرفته شد.` : '');
+  document.getElementById('bulkText').value='';
 };
 
 document.getElementById('refresh').onclick=async()=>{
