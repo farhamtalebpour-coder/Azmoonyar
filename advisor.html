@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>پنل مشاور | آزمون‌یار</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+  :root{font-family:Vazirmatn,Tahoma,sans-serif;color:#172033;background:#f4f6fb}*{box-sizing:border-box}body{margin:0}
+  .top{height:64px;background:#fff;border-bottom:1px solid #e8ebf2;display:flex;align-items:center;justify-content:space-between;padding:0 max(calc((100% - 1080px)/2),20px);color:#697386}
+  .brand{font-weight:800;font-size:20px;color:#3046a5;text-decoration:none}
+  .wrap{max-width:1080px;margin:36px auto;padding:0 18px}
+  .hero{margin:24px 0}.eyebrow{color:#5368c5;font-weight:700;margin-bottom:8px}
+  .hero h1{font-size:clamp(25px,5vw,36px);margin:0 0 8px}.muted{color:#778096;line-height:1.9}
+  .card{background:#fff;border:1px solid #e8ebf2;border-radius:18px;padding:24px;margin:16px 0;box-shadow:0 8px 24px #17203308}
+  .card h2{margin-top:0}
+  label{display:block;font-weight:600;margin:14px 0}
+  input,select,textarea{display:block;width:100%;margin-top:7px;padding:12px 13px;border:1px solid #dce1ec;border-radius:10px;font:inherit;background:#fff;color:#172033}
+  textarea{min-height:80px}
+  .btn{border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+  .primary{background:#4056bd;color:white}.secondary{background:#edf0ff;color:#3449a7}
+  .ghost{background:transparent;color:#536078}.small{padding:8px 14px}
+  .grid{display:grid;gap:16px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .message{color:#a23c47;min-height:24px;font-size:14px}
+  .hidden{display:none!important}
+  .linkbox{background:#f3f5ff;padding:16px;border-radius:12px;margin-top:16px}
+  .linkbox input{direction:ltr}
+  .notice{background:#f2f7ff;border-right:4px solid #6378d5;padding:12px;border-radius:8px;line-height:1.9;color:#526080}
+  .results{margin-top:14px}.result{border-bottom:1px solid #edf0f5;padding:12px 0;line-height:2}
+  @media(max-width:650px){.two{grid-template-columns:1fr}.wrap{margin:20px auto}.card{padding:18px}.top{padding:0 18px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="top"><a class="brand" href="advisor.html">آزمون‌یار</a><button id="logout" class="btn ghost small">خروج</button></header>
+<main class="wrap">
+  <section class="hero"><p class="eyebrow">داشبورد مشاور</p><h1>ساخت آزمون جدید</h1><p class="muted">از بانک سؤال، آزمون اختصاصی بساز و لینک آن را برای دانش‌آموز بفرست.</p></section>
+
+  <section class="grid two">
+    <div class="card">
+      <h2>مشخصات آزمون</h2>
+      <label>عنوان آزمون<input id="title" value="آزمون تمرینی"></label>
+      <label>درس
+        <select id="subject">
+          <option value="ریاضی">ریاضی</option>
+          <option value="شیمی">شیمی</option>
+          <option value="زیست">زیست</option>
+          <option value="فیزیک">فیزیک</option>
+        </select>
+      </label>
+      <label>مبحث <input id="topic" placeholder="خالی = همه مباحث"></label>
+      <label>سطح دشواری<select id="difficulty"><option value="">همه سطح‌ها</option><option value="easy">آسان</option><option value="medium">متوسط</option><option value="hard">دشوار</option></select></label>
+      <div class="grid two">
+        <label>تعداد سؤال<input id="count" type="number" min="1" max="100" value="3"></label>
+        <label>زمان (دقیقه)<input id="duration" type="number" min="1" max="240" value="10"></label>
+      </div>
+      <label>ضریب نمره منفی<select id="negative"><option value="0.333333">یک‌سوم</option><option value="0">بدون نمره منفی</option><option value="0.25">یک‌چهارم</option></select></label>
+      <button id="createBtn" class="btn primary">ساخت آزمون و دریافت لینک</button><p id="createMsg" class="message"></p>
+      <div id="linkBox" class="linkbox hidden"><strong>لینک اختصاصی آزمون</strong><input id="examLink" readonly><button id="copyLink" class="btn secondary">کپی لینک</button></div>
+    </div>
+
+    <div class="card">
+      <h2>افزودن سؤال جدید</h2>
+      <label>درس
+        <select id="qSubject">
+          <option value="ریاضی">ریاضی</option>
+          <option value="شیمی">شیمی</option>
+          <option value="زیست">زیست</option>
+          <option value="فیزیک">فیزیک</option>
+        </select>
+      </label>
+      <label>مبحث<input id="qTopic" placeholder="مثلاً جمع"></label>
+      <label>سطح<select id="qDiff"><option value="easy">آسان</option><option value="medium">متوسط</option><option value="hard">دشوار</option></select></label>
+      <label>متن سؤال<textarea id="qText" placeholder="متن سؤال را بنویس"></textarea></label>
+      <div class="grid two">
+        <label>گزینه ۱<input id="opt1"></label>
+        <label>گزینه ۲<input id="opt2"></label>
+        <label>گزینه ۳<input id="opt3"></label>
+        <label>گزینه ۴<input id="opt4"></label>
+      </div>
+      <label>شماره گزینه صحیح<select id="correctOpt"><option value="1">۱</option><option value="2">۲</option><option value="3">۳</option><option value="4">۴</option></select></label>
+      <button id="addQBtn" class="btn secondary">ذخیره سؤال در بانک</button>
+      <p id="qMsg" class="message"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>نتایج آزمون‌ها</h2>
+    <button id="refresh" class="btn secondary">به‌روزرسانی نتایج</button>
+    <div id="results" class="results muted">هنوز نتیجه‌ای بارگذاری نشده است.</div>
+  </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://ugiqqqlzxugogqppjtbn.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_fcrmun5EoDCwbb-c6tIQFg_904wN2r_";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function showMessage(id, text) { const el=document.getElementById(id); if(el) el.textContent=text; }
+function escapeHtml(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function requireAdvisor() {
+  const {data:{user},error}=await db.auth.getUser();
+  if(error || !user){ location.href='index.html'; return null; }
+  return user;
+}
+
+document.getElementById('logout').onclick=async()=>{ await db.auth.signOut(); location.href='index.html'; };
+
+document.getElementById('addQBtn').onclick=async()=>{
+  const user=await requireAdvisor(); if(!user) return;
+  const subject=document.getElementById('qSubject').value;
+  const text=document.getElementById('qText').value.trim();
+  const options=[1,2,3,4].map(i=>document.getElementById('opt'+i).value.trim());
+  if(!text || options.some(o=>!o)){ showMessage('qMsg','متن سؤال و هر ۴ گزینه را کامل کن.'); return; }
+  showMessage('qMsg','در حال ذخیره...');
+  const {error}=await db.from('questions').insert({
+    owner_id: user.id,
+    subject: subject,
+    topic: document.getElementById('qTopic').value.trim() || null,
+    difficulty: document.getElementById('qDiff').value,
+    question_text: text,
+    options: options,
+    correct_option: Number(document.getElementById('correctOpt').value)
+  });
+  if(error){ showMessage('qMsg', error.message); return; }
+  showMessage('qMsg','سؤال با موفقیت ذخیره شد ✅');
+  ['qText','opt1','opt2','opt3','opt4'].forEach(id=>document.getElementById(id).value='');
+};
+
+document.getElementById('createBtn').onclick=async()=>{
+  const user=await requireAdvisor(); if(!user) return;
+  const msg=document.getElementById('createMsg'); msg.textContent='در حال ساخت آزمون...';
+  const subject=document.getElementById('subject').value;
+  const payload={
+    p_title:document.getElementById('title').value.trim() || 'آزمون',
+    p_subject:subject,
+    p_topic:document.getElementById('topic').value.trim() || null,
+    p_difficulty:document.getElementById('difficulty').value || null,
+    p_count:Number(document.getElementById('count').value),
+    p_duration:Number(document.getElementById('duration').value),
+    p_negative_marking:Number(document.getElementById('negative').value)
+  };
+  const {data,error}=await db.rpc('create_exam',payload);
+  if(error){msg.textContent=error.message;return;}
+  const link=`${location.origin}${location.pathname.replace(/advisor\.html$/,'')}exam.html?token=${data.access_token}`;
+  document.getElementById('examLink').value=link;
+  document.getElementById('linkBox').classList.remove('hidden');
+  msg.textContent=`آزمون با ${data.question_count} سؤال ساخته شد.`;
+};
+
+document.getElementById('copyLink').onclick=async()=>{
+  const input=document.getElementById('examLink');
+  try{await navigator.clipboard.writeText(input.value);showMessage('createMsg','لینک کپی شد.');}
+  catch(e){input.select();document.execCommand('copy');showMessage('createMsg','لینک کپی شد.');}
+};
+
+document.getElementById('refresh').onclick=async()=>{
+  await requireAdvisor();
+  const {data,error}=await db.rpc('advisor_results');
+  const box=document.getElementById('results');
+  if(error){box.textContent=error.message;return;}
+  if(!data?.length){box.textContent='هنوز آزمونی ثبت نشده است.';return;}
+  box.innerHTML=data.map(r=>`<div class="result"><b>${escapeHtml(r.student_name)}</b> — ${escapeHtml(r.exam_title)}<br><span>${r.score_percent}% | درست: ${r.correct_count} | غلط: ${r.wrong_count} | نزده: ${r.blank_count}</span></div>`).join('');
+};
+
+document.addEventListener('DOMContentLoaded',requireAdvisor);
+</script>
+</body></html>
